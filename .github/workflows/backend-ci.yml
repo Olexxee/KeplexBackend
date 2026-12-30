@@ -71,5 +71,7 @@ jobs:
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci?schema=public
 
-      - name: Run shipping pricing tests
+      - name: Run shipping quote and fulfillment tests
         run: npm test
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci?schema=public
