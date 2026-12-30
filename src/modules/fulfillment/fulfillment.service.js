@@ -87,11 +87,8 @@ export const prepareFulfillmentPlan = async (
         ? shippingOptions.find((option) => option.method === shippingType)
         : null;
 
-      if (["AIR", "SEA"].includes(shippingType) && !carrierSelection) {
-        throw new BadRequestError(
-          `The order has no saved carrier selection for its ${shippingType} fulfillment`,
-        );
-      }
+      // Legacy orders created before carrier quotes may not have an OrderShipping
+      // snapshot. New AIR/SEA orders are guarded at checkout, so keep old orders fulfillable.
 
       plan.push({
         type,
