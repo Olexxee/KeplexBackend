@@ -7,7 +7,7 @@ import * as fulfillmentDb from "./fulfillment.db.js";
 import * as warehouseDb from "../warehouse/warehouse.db.js";
 import * as orderDb from "../order/order.db.js";
 
-import { orderSplitter } from "./order.splitter.js";
+import { orderSplitter, groupItemsByShippingType } from "./order.splitter.js";
 
 // ============================================================
 // FULFILLMENT STATE MACHINE
@@ -80,15 +80,9 @@ export const prepareFulfillmentPlan = async (
       }
     }
 
-    const shippingGroups = new Map();
-    for (const item of items) {
-      const shippingType = String(item.variant?.shippingType || "LOCAL").toUpperCase();
-      const groupItems = shippingGroups.get(shippingType) || [];
-      groupItems.push(item);
-      shippingGroups.set(shippingType, groupItems);
-    }
+    const shippingGroups = groupItemsByShippingType(items);
 
-    for (const [shippingType, shippingItems] of shippingGroups) {
+    for (const { shippingType, items: shippingItems } of shippingGroups) {
       const carrierSelection = ["AIR", "SEA"].includes(shippingType)
         ? shippingOptions.find((option) => option.method === shippingType)
         : null;
