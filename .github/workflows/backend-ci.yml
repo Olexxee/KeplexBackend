@@ -68,8 +68,6 @@ jobs:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci?schema=public
 
       - name: Apply migrations introduced by this change to ephemeral PostgreSQL
-
-      - name: Apply the new shipping migration to ephemeral PostgreSQL
         run: npx prisma migrate deploy
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci?schema=public
