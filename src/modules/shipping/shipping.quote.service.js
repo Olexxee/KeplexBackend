@@ -12,6 +12,11 @@ import * as quoteDb from "./shipping.quote.db.js";
 const QUOTE_TTL_MINUTES = 20;
 const roundMoney = (value) => Number(Number(value).toFixed(2));
 
+export const requiresCarrierSelection = (items = []) =>
+  items.some((item) => ["AIR", "SEA"].includes(
+    String(item.shippingType || "LOCAL").toUpperCase(),
+  ));
+
 const buildItems = (cart) =>
   cart.items.map((cartItem) => {
     const variant = cartItem.variant;
