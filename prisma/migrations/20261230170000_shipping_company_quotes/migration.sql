@@ -1,3 +1,12 @@
+-- The historical baseline migration predates ShippingMethod. Production databases
+-- already have this enum; clean CI databases need it created before these tables.
+DO $
+BEGIN
+  CREATE TYPE "ShippingMethod" AS ENUM ('LOCAL', 'IMPORT', 'SEA', 'AIR', 'DIGITAL');
+EXCEPTION
+  WHEN duplicate_object THEN NULL;
+END $;
+
 -- Carrier-managed AIR and SEA rates and immutable accepted order shipping.
 CREATE TYPE "ShippingQuoteStatus" AS ENUM ('ACTIVE', 'CONSUMED', 'EXPIRED', 'INVALIDATED');
 
