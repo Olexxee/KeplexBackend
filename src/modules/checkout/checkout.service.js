@@ -101,60 +101,6 @@ const validateCart = (cart) => {
 // SHIPPING ITEMS
 // ============================================================
 
-const buildShippingItems = (cart) => {
-  console.log(
-    `[CHECKOUT] Building shipping items for ${cart.items.length} cart item(s)...`,
-  );
-
-  return cart.items.map((cartItem) => {
-    const variant = cartItem.variant;
-
-    return {
-      variantId: cartItem.variantId,
-
-      name:
-        variant?.product?.name ||
-        "Unknown",
-
-      quantity: Number(
-        cartItem.quantity,
-      ),
-
-      unitPrice: Number(
-        cartItem.unitPriceSnapshot,
-      ),
-
-      length:
-        variant?.length != null
-          ? Number(variant.length)
-          : null,
-
-      width:
-        variant?.width != null
-          ? Number(variant.width)
-          : null,
-
-      height:
-        variant?.height != null
-          ? Number(variant.height)
-          : null,
-
-      actualWeight:
-        Number(variant?.actualWeight) > 0
-          ? Number(variant.actualWeight)
-          : Number(variant?.weight ?? 0),
-
-      shippingType:
-        variant?.shippingType ||
-        "LOCAL",
-
-      fulfillmentType:
-        variant?.fulfillmentType ||
-        "LOCAL",
-    };
-  });
-};
-
 // ============================================================
 // DELIVERY ADDRESS
 // ============================================================
@@ -305,7 +251,7 @@ const prepareCheckout = async ({
   // ----------------------------------------------------------
 
   const shippingItems =
-    buildShippingItems(cart);
+    shippingQuoteService.buildShippingItemsFromCart(cart);
 
   if (
     shippingQuoteService.requiresCarrierSelection(shippingItems) &&
