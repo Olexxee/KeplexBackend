@@ -258,6 +258,7 @@ export const validateQuoteForCheckout = async ({
 
   return {
     quote,
+    quoteId: quote.id,
     selectedOptions: selected,
     shippingCost: totalShippingCost,
     items: calculated.items,
