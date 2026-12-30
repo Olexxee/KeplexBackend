@@ -108,6 +108,16 @@ export const prepareFulfillmentPlan = async (
   return plan;
 };
 
+export const prepareOrderFulfillmentPlan = async (order) => {
+  const fulfillmentGroups = orderSplitter.splitOrderByFulfillment(
+    order.items || [],
+  );
+  return prepareFulfillmentPlan(
+    fulfillmentGroups,
+    order.shippingOptions || [],
+  );
+};
+
 // ============================================================
 // GENERATE FULFILLMENTS FOR ORDER
 // ============================================================
@@ -140,13 +150,7 @@ export const generateFulfillmentsForOrder = async (
     );
   }
 
-  const groups =
-    orderSplitter.splitOrderByFulfillment(
-      order.items,
-    );
-
-  const fulfillmentPlan =
-    await prepareFulfillmentPlan(groups, order.shippingOptions || []);
+  const fulfillmentPlan = await prepareOrderFulfillmentPlan(order);
 
   return prisma.$transaction(
     async (tx) => {
