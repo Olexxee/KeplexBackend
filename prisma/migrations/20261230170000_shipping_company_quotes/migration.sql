@@ -89,6 +89,19 @@ CREATE UNIQUE INDEX "ShippingCompany_code_key" ON "ShippingCompany"("code");
 CREATE INDEX "ShippingCompany_isActive_idx" ON "ShippingCompany"("isActive");
 CREATE INDEX "ShippingCompany_name_idx" ON "ShippingCompany"("name");
 CREATE INDEX "ShippingRate_companyId_method_isActive_idx" ON "ShippingRate"("companyId", "method", "isActive");
+-- Enforce one active rate per carrier and method even under concurrent admin writes.
+CREATE UNIQUE INDEX "ShippingRate_one_active_per_company_method_key"
+  ON "ShippingRate"("companyId", "method") WHERE "isActive" = true;
+ALTER TABLE "ShippingRate" ADD CONSTRAINT "ShippingRate_effective_window_check"
+  CHECK ("effectiveUntil" IS NULL OR "effectiveUntil" > "effectiveFrom");
+ALTER TABLE "ShippingRate" ADD CONSTRAINT "ShippingRate_method_price_check"
+  CHECK (
+    ("method" = 'AIR' AND "ratePerKg" IS NOT NULL AND "ratePerKg" > 0 AND "ratePerCBM" IS NULL)
+    OR
+    ("method" = 'SEA' AND "ratePerCBM" IS NOT NULL AND "ratePerCBM" > 0 AND "ratePerKg" IS NULL)
+  );
+ALTER TABLE "ShippingRate" ADD CONSTRAINT "ShippingRate_currency_check"
+  CHECK ("currency" = 'NGN');
 CREATE INDEX "ShippingRate_effectiveFrom_effectiveUntil_idx" ON "ShippingRate"("effectiveFrom", "effectiveUntil");
 CREATE INDEX "ShippingQuote_userId_status_expiresAt_idx" ON "ShippingQuote"("userId", "status", "expiresAt");
 CREATE INDEX "ShippingQuote_cartId_idx" ON "ShippingQuote"("cartId");
