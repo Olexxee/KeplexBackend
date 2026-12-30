@@ -64,6 +64,24 @@ export class OrderSplitter {
   }
 }
 
+export const groupItemsByShippingType = (items = []) => {
+  const groups = new Map();
+
+  for (const item of items) {
+    const shippingType = String(
+      item.variant?.shippingType || item.shippingType || "LOCAL",
+    ).toUpperCase();
+    const groupItems = groups.get(shippingType) || [];
+    groupItems.push(item);
+    groups.set(shippingType, groupItems);
+  }
+
+  return [...groups.entries()].map(([shippingType, groupItems]) => ({
+    shippingType,
+    items: groupItems,
+  }));
+};
+
 export const orderSplitter = new OrderSplitter();
 
 export { FULFILLMENT_TYPES };
