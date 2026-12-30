@@ -143,6 +143,7 @@ const processOrderPaymentConfirmed = async (job) => {
   const fulfillmentPlan =
     await fulfillmentService.prepareFulfillmentPlan(
       fulfillmentGroups,
+      order.shippingOptions || [],
     );
 
   console.log(
