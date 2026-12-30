@@ -49,24 +49,25 @@ jobs:
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
 
-      - name: Recreate the current production baseline in ephemeral PostgreSQL
+      - name: Recreate the pull request or push base schema in ephemeral PostgreSQL
         run: |
-          git fetch origin master --depth=1
+          git fetch origin "$BASE_SCHEMA_SHA" --depth=1
           git show FETCH_HEAD:prisma/schema.prisma > prisma/schema.base.prisma
           npx prisma db push --schema=prisma/schema.base.prisma --skip-generate
           rm prisma/schema.base.prisma
         env:
+          BASE_SCHEMA_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci?schema=public
 
-      - name: Mark historical migrations as already applied
+      - name: Mark migrations from the base commit as already applied
         run: |
-          npx prisma migrate resolve --applied 20260517111412_init
-          npx prisma migrate resolve --applied 20260520071637_add_refresh_tokens
-          npx prisma migrate resolve --applied 20260520100210_add_address_book
+          while IFS= read -r migration; do
+            npx prisma migrate resolve --applied "$migration"
+          done < <(git ls-tree -d --name-only FETCH_HEAD:prisma/migrations)
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci?schema=public
 
-      - name: Apply the new shipping migration to ephemeral PostgreSQL
+      - name: Apply migrations introduced by this change to ephemeral PostgreSQL
         run: npx prisma migrate deploy
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci?schema=public
