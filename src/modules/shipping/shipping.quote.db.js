@@ -22,8 +22,8 @@ export const findQuoteForCheckout = (id, tx = prisma) =>
   });
 
 export const consumeQuote = (id, totalShippingCost, tx) =>
-  tx.shippingQuote.update({
-    where: { id },
+  tx.shippingQuote.updateMany({
+    where: { id, status: "ACTIVE", expiresAt: { gt: new Date() } },
     data: { status: "CONSUMED", totalShippingCost },
   });
 
