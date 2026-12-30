@@ -254,8 +254,8 @@ test(
         .options.find((option) => option.id === selections.AIR);
 
       assert.equal(
-        acceptedAirOption.shippingCost,
-        originalAirOption.shippingCost,
+        Number(acceptedAirOption.shippingCost),
+        Number(originalAirOption.shippingCost),
         "an existing quote must retain its calculated amount after a rate update",
       );
       assert.equal(
