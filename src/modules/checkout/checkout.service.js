@@ -307,10 +307,10 @@ const prepareCheckout = async ({
   const shippingItems =
     buildShippingItems(cart);
 
-  const requiresCarrierSelection = shippingItems.some((item) =>
-    ["AIR", "SEA"].includes(String(item.shippingType || "LOCAL").toUpperCase()),
-  );
-  if (requiresCarrierSelection && !payload.shippingQuoteId) {
+  if (
+    shippingQuoteService.requiresCarrierSelection(shippingItems) &&
+    !payload.shippingQuoteId
+  ) {
     throw new BadRequestError(
       "Generate a shipping quote and select a carrier for each AIR or SEA shipment before checkout",
     );
