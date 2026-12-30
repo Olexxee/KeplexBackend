@@ -124,6 +124,7 @@ export const createCustomerQuote = async ({ userId, addressId }) => {
     const legacyQuote = await shippingService.calculateShippingQuote({
       items: legacyItems,
       destination: { city: address.city, state: address.state, country: address.country },
+      freeShippingSubtotal: calculated.subtotal,
     });
     localShippingCost = roundMoney(legacyQuote.shippingCost);
   }
