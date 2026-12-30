@@ -1,6 +1,8 @@
 import { Router } from "express";
 import * as shippingController from "./shipping.controller.js";
 import * as companyController from "./shipping.company.controller.js";
+import * as quoteController from "./shipping.quote.controller.js";
+import { createCustomerQuoteSchema } from "./shipping.quote.validation.js";
 import { createCompanySchema, updateCompanySchema, createCompanyRateSchema, updateCompanyRateSchema } from "./shipping.company.validation.js";
 import {
   createShippingConfigSchema,
@@ -20,6 +22,14 @@ import { authMiddleware } from "../../middlewares/authMiddleware.js";
 import { roleMiddleware } from "../../middlewares/roleMiddleware.js";
 
 const shippingRouter = Router();
+
+
+shippingRouter.post(
+  "/quotes",
+  authMiddleware,
+  validateBody(createCustomerQuoteSchema),
+  quoteController.createCustomerQuote,
+);
 
 /* Carrier administration (Nigeria / NGN initial release). */
 shippingRouter.post(
