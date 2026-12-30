@@ -8,6 +8,7 @@ export const checkoutSchema = Joi.object({
     AIR: Joi.string().trim().optional(),
     SEA: Joi.string().trim().optional(),
   }).optional(),
+  paymentProvider: Joi.string().valid("PAYSTACK").optional(),
   notes: Joi.string().trim().allow(null, "").optional(),
   fulfillmentGroups: Joi.object().optional(),
 }).custom((value, helpers) => {
