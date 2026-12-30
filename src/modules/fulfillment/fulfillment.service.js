@@ -57,7 +57,10 @@ export const getFulfillmentsByOrder = async (orderId) => {
 // PREPARE FULFILLMENT PLAN
 // ============================================================
 
-export const prepareFulfillmentPlan = async (fulfillmentGroups = {}) => {
+export const prepareFulfillmentPlan = async (
+  fulfillmentGroups = {},
+  shippingOptions = [],
+) => {
   const plan = [];
 
   for (const [type, items] of Object.entries(fulfillmentGroups)) {
@@ -77,19 +80,38 @@ export const prepareFulfillmentPlan = async (fulfillmentGroups = {}) => {
       }
     }
 
-    plan.push({
-      type,
+    const shippingGroups = new Map();
+    for (const item of items) {
+      const shippingType = String(item.variant?.shippingType || "LOCAL").toUpperCase();
+      const groupItems = shippingGroups.get(shippingType) || [];
+      groupItems.push(item);
+      shippingGroups.set(shippingType, groupItems);
+    }
 
-      warehouseId: warehouse?.id || null,
+    for (const [shippingType, shippingItems] of shippingGroups) {
+      const carrierSelection = ["AIR", "SEA"].includes(shippingType)
+        ? shippingOptions.find((option) => option.method === shippingType)
+        : null;
 
-      items: items.map((item) => ({
-        variantId: item.variantId,
+      if (["AIR", "SEA"].includes(shippingType) && !carrierSelection) {
+        throw new BadRequestError(
+          `The order has no saved carrier selection for its ${shippingType} fulfillment`,
+        );
+      }
 
-        quantity: Number(item.quantity),
-
-        unitPrice: item.unitPriceSnapshot ?? item.unitPrice ?? 0,
-      })),
-    });
+      plan.push({
+        type,
+        shippingType,
+        warehouseId: warehouse?.id || null,
+        orderShippingId: carrierSelection?.id || null,
+        carrier: carrierSelection?.carrierNameSnapshot || null,
+        items: shippingItems.map((item) => ({
+          variantId: item.variantId,
+          quantity: Number(item.quantity),
+          unitPrice: item.unitPriceSnapshot ?? item.unitPrice ?? 0,
+        })),
+      });
+    }
   }
 
   return plan;
@@ -133,7 +155,7 @@ export const generateFulfillmentsForOrder = async (
     );
 
   const fulfillmentPlan =
-    await prepareFulfillmentPlan(groups);
+    await prepareFulfillmentPlan(groups, order.shippingOptions || []);
 
   return prisma.$transaction(
     async (tx) => {
@@ -177,7 +199,8 @@ export const createFulfillmentsForOrder = async ({
         type: group.type,
 
         warehouseId: group.warehouseId || null,
-
+        orderShippingId: group.orderShippingId || null,
+        carrier: group.carrier || null,
         status: "PENDING",
 
         items: {
