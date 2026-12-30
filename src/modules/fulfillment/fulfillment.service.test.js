@@ -1,39 +1,38 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { prepareFulfillmentPlan } from "./fulfillment.service.js";
+import { prepareOrderFulfillmentPlan } from "./fulfillment.service.js";
 
 test("payment fulfillment plan preserves independent AIR and SEA carrier selections", async () => {
-  const groups = {
-    DIGITAL: [
+  const order = {
+    items: [
       {
         variantId: "variant-air",
         quantity: 1,
         unitPriceSnapshot: 12000,
-        variant: { shippingType: "AIR" },
+        variant: { fulfillmentType: "DIGITAL", shippingType: "AIR" },
       },
       {
         variantId: "variant-sea",
         quantity: 2,
         unitPriceSnapshot: 8000,
-        variant: { shippingType: "SEA" },
+        variant: { fulfillmentType: "DIGITAL", shippingType: "SEA" },
+      },
+    ],
+    shippingOptions: [
+      {
+        id: "order-shipping-air",
+        method: "AIR",
+        carrierNameSnapshot: "Air Carrier",
+      },
+      {
+        id: "order-shipping-sea",
+        method: "SEA",
+        carrierNameSnapshot: "Sea Carrier",
       },
     ],
   };
 
-  const shippingOptions = [
-    {
-      id: "order-shipping-air",
-      method: "AIR",
-      carrierNameSnapshot: "Air Carrier",
-    },
-    {
-      id: "order-shipping-sea",
-      method: "SEA",
-      carrierNameSnapshot: "Sea Carrier",
-    },
-  ];
-
-  const plan = await prepareFulfillmentPlan(groups, shippingOptions);
+  const plan = await prepareOrderFulfillmentPlan(order);
 
   assert.equal(plan.length, 2);
   assert.deepEqual(
@@ -58,20 +57,20 @@ test("payment fulfillment plan preserves independent AIR and SEA carrier selecti
   assert.ok(plan.every((group) => group.type === "DIGITAL"));
 });
 
-test("legacy AIR/SEA fulfillment plans remain possible without carrier snapshots", async () => {
-  const plan = await prepareFulfillmentPlan(
-    {
-      DIGITAL: [
-        {
-          variantId: "legacy-air",
-          quantity: 1,
-          unitPriceSnapshot: 1000,
-          variant: { shippingType: "AIR" },
-        },
-      ],
-    },
-    [],
-  );
+test("legacy AIR/SEA orders remain fulfillable without carrier snapshots", async () => {
+  const order = {
+    items: [
+      {
+        variantId: "legacy-air",
+        quantity: 1,
+        unitPriceSnapshot: 1000,
+        variant: { fulfillmentType: "DIGITAL", shippingType: "AIR" },
+      },
+    ],
+    shippingOptions: [],
+  };
+
+  const plan = await prepareOrderFulfillmentPlan(order);
 
   assert.equal(plan[0].orderShippingId, null);
   assert.equal(plan[0].carrier, null);
