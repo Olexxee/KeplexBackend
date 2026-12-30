@@ -140,7 +140,9 @@ const buildShippingItems = (cart) => {
           : null,
 
       actualWeight:
-        Number(variant?.actualWeight ?? variant?.weight ?? 0),
+        Number(variant?.actualWeight) > 0
+          ? Number(variant.actualWeight)
+          : Number(variant?.weight ?? 0),
 
       shippingType:
         variant?.shippingType ||
