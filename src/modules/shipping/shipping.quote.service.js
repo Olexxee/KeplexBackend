@@ -17,12 +17,15 @@ const buildItems = (cart) =>
     const variant = cartItem.variant;
     if (!variant) throw new BadRequestError("A cart item has no valid product variant");
 
-    const weight = Number(variant.actualWeight ?? variant.weight);
-    if (!Number.isFinite(weight) || weight <= 0) {
+    const actualWeight = Number(variant.actualWeight);
+    const storedWeight = Number(variant.weight);
+    const weight = Number.isFinite(actualWeight) && actualWeight > 0
+      ? actualWeight
+      : storedWeight;
+    const shippingType = String(variant.shippingType || "LOCAL").toUpperCase();
+    if (shippingType !== "DIGITAL" && (!Number.isFinite(weight) || weight <= 0)) {
       throw new BadRequestError(`Shipping weight is missing or invalid for SKU ${variant.sku}`);
     }
-
-    const shippingType = String(variant.shippingType || "LOCAL").toUpperCase();
     if (["AIR", "SEA"].includes(shippingType)) {
       const dimensions = [variant.length, variant.width, variant.height].map(Number);
       if (dimensions.some((dimension) => !Number.isFinite(dimension) || dimension <= 0)) {
@@ -80,7 +83,7 @@ const groupMetrics = (items) => ({
   variantIds: items.map((item) => item.variantId),
 });
 
-const calculateCarrierPrice = (rate, metrics) => {
+export const calculateCarrierPrice = (rate, metrics) => {
   const variableCost = rate.method === "AIR"
     ? metrics.totalChargeableWeight * Number(rate.ratePerKg)
     : metrics.totalCBM * Number(rate.ratePerCBM);
