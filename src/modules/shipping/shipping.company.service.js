@@ -45,6 +45,9 @@ const validateRate = (data) => {
   if (data.isActive && data.effectiveFrom && new Date(data.effectiveFrom) > new Date()) {
     throw new BadRequestError("A future-effective rate cannot be active yet");
   }
+  if (data.isActive && data.effectiveUntil && new Date(data.effectiveUntil) <= new Date()) {
+    throw new BadRequestError("An expired rate cannot be active");
+  }
 };
 
 export const createCompany = async (data) => {
