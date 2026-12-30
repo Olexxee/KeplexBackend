@@ -95,6 +95,8 @@ CREATE TABLE "OrderShipping" (
   CONSTRAINT "OrderShipping_pkey" PRIMARY KEY ("id")
 );
 
+ALTER TABLE "Fulfillment" ADD COLUMN "orderShippingId" TEXT;
+
 CREATE UNIQUE INDEX "ShippingCompany_code_key" ON "ShippingCompany"("code");
 CREATE INDEX "ShippingCompany_isActive_idx" ON "ShippingCompany"("isActive");
 CREATE INDEX "ShippingCompany_name_idx" ON "ShippingCompany"("name");
@@ -142,6 +144,7 @@ CREATE INDEX "OrderShipping_orderId_idx" ON "OrderShipping"("orderId");
 CREATE INDEX "OrderShipping_companyId_idx" ON "OrderShipping"("companyId");
 CREATE INDEX "OrderShipping_rateId_idx" ON "OrderShipping"("rateId");
 CREATE INDEX "OrderShipping_method_idx" ON "OrderShipping"("method");
+CREATE INDEX "Fulfillment_orderShippingId_idx" ON "Fulfillment"("orderShippingId");
 
 ALTER TABLE "ShippingRate" ADD CONSTRAINT "ShippingRate_companyId_fkey"
   FOREIGN KEY ("companyId") REFERENCES "ShippingCompany"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
@@ -161,3 +164,5 @@ ALTER TABLE "OrderShipping" ADD CONSTRAINT "OrderShipping_rateId_fkey"
   FOREIGN KEY ("rateId") REFERENCES "ShippingRate"("id") ON DELETE RESTRICT ON UPDATE CASCADE;
 ALTER TABLE "OrderShipping" ADD CONSTRAINT "OrderShipping_quoteOptionId_fkey"
   FOREIGN KEY ("quoteOptionId") REFERENCES "ShippingQuoteOption"("id") ON DELETE SET NULL ON UPDATE CASCADE;
+ALTER TABLE "Fulfillment" ADD CONSTRAINT "Fulfillment_orderShippingId_fkey"
+  FOREIGN KEY ("orderShippingId") REFERENCES "OrderShipping"("id") ON DELETE SET NULL ON UPDATE CASCADE;
