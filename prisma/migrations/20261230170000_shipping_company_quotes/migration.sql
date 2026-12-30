@@ -102,6 +102,24 @@ ALTER TABLE "ShippingRate" ADD CONSTRAINT "ShippingRate_method_price_check"
   );
 ALTER TABLE "ShippingRate" ADD CONSTRAINT "ShippingRate_currency_check"
   CHECK ("currency" = 'NGN');
+ALTER TABLE "ShippingRate" ADD CONSTRAINT "ShippingRate_fixed_fees_nonnegative_check"
+  CHECK ("baseCharge" >= 0 AND "handlingFee" >= 0 AND "minCharge" >= 0);
+ALTER TABLE "ShippingQuote" ADD CONSTRAINT "ShippingQuote_amounts_nonnegative_check"
+  CHECK ("subtotal" >= 0 AND "localShippingCost" >= 0 AND "totalShippingCost" >= 0);
+ALTER TABLE "ShippingQuote" ADD CONSTRAINT "ShippingQuote_currency_check"
+  CHECK ("currency" = 'NGN');
+ALTER TABLE "ShippingQuoteOption" ADD CONSTRAINT "ShippingQuoteOption_method_check"
+  CHECK ("method" IN ('AIR', 'SEA'));
+ALTER TABLE "ShippingQuoteOption" ADD CONSTRAINT "ShippingQuoteOption_amounts_check"
+  CHECK ("shippingCost" >= 0 AND "baseCharge" >= 0 AND "handlingFee" >= 0);
+ALTER TABLE "ShippingQuoteOption" ADD CONSTRAINT "ShippingQuoteOption_currency_check"
+  CHECK ("currency" = 'NGN');
+ALTER TABLE "OrderShipping" ADD CONSTRAINT "OrderShipping_method_check"
+  CHECK ("method" IN ('AIR', 'SEA'));
+ALTER TABLE "OrderShipping" ADD CONSTRAINT "OrderShipping_amount_check"
+  CHECK ("shippingCost" >= 0);
+ALTER TABLE "OrderShipping" ADD CONSTRAINT "OrderShipping_currency_check"
+  CHECK ("currency" = 'NGN');
 CREATE INDEX "ShippingRate_effectiveFrom_effectiveUntil_idx" ON "ShippingRate"("effectiveFrom", "effectiveUntil");
 CREATE INDEX "ShippingQuote_userId_status_expiresAt_idx" ON "ShippingQuote"("userId", "status", "expiresAt");
 CREATE INDEX "ShippingQuote_cartId_idx" ON "ShippingQuote"("cartId");
