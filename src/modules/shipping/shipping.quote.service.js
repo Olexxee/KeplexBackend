@@ -17,7 +17,7 @@ export const requiresCarrierSelection = (items = []) =>
     String(item.shippingType || "LOCAL").toUpperCase(),
   ));
 
-const buildItems = (cart) =>
+export const buildShippingItemsFromCart = (cart) =>
   cart.items.map((cartItem) => {
     const variant = cartItem.variant;
     if (!variant) throw new BadRequestError("A cart item has no valid product variant");
@@ -122,7 +122,7 @@ export const createCustomerQuote = async ({ userId, addressId }) => {
     throw new BadRequestError("Carrier comparison is currently available for Nigeria only");
   }
 
-  const items = buildItems(cart);
+  const items = buildShippingItemsFromCart(cart);
   const calculated = ShippingCalculator.calculateOrder(items);
   const grouped = {
     AIR: calculated.items.filter((item) => item.shippingType === "AIR"),
