@@ -123,6 +123,8 @@ const buildProductItems = async ({
         productName: variant.product.name,
         variantLabel:
           [variant.color, variant.size].filter(Boolean).join(" / ") || null,
+        shippingType: variant.shippingType || "LOCAL",
+        fulfillmentType: variant.fulfillmentType || "LOCAL",
         quantity,
         unitPrice,
         totalPrice: money(unitPrice * quantity),
@@ -174,6 +176,8 @@ const buildProductItems = async ({
       productName: variant.product.name,
       variantLabel:
         [variant.color, variant.size].filter(Boolean).join(" / ") || null,
+      shippingType: variant.shippingType || "LOCAL",
+      fulfillmentType: variant.fulfillmentType || "LOCAL",
       quantity,
       unitPrice,
       totalPrice: money(unitPrice * quantity),
@@ -218,6 +222,25 @@ const buildSchedule = ({
   );
 };
 
+// FlexPay shipping is not yet quote-backed. Fail closed unless every
+// selected item is explicitly local for both fulfillment and shipping.
+export const assertFlexPayLocalOnly = (items = []) => {
+  if (!items.length) {
+    throw new BadRequestError("At least one item is required");
+  }
+
+  const unsupported = items.find((item) =>
+    String(item.shippingType || "LOCAL").toUpperCase() !== "LOCAL" ||
+    String(item.fulfillmentType || "LOCAL").toUpperCase() !== "LOCAL"
+  );
+
+  if (unsupported) {
+    throw new BadRequestError(
+      "FlexPay is temporarily available for LOCAL shipping and fulfillment items only. Choose pay in full for AIR, SEA, import, preorder, or digital items.",
+    );
+  }
+};
+
 // ============================================================
 // CREATE PLAN
 // ============================================================
@@ -232,9 +255,7 @@ export const createPlan = async ({ userId, payload }) => {
     userId,
   });
 
-  if (!items.length) {
-    throw new BadRequestError("At least one item is required");
-  }
+  assertFlexPayLocalOnly(items);
 
   const productSubtotal = money(
     items.reduce((sum, item) => sum + Number(item.totalPrice), 0),
