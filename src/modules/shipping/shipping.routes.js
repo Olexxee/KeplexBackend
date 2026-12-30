@@ -1,5 +1,9 @@
 import { Router } from "express";
 import * as shippingController from "./shipping.controller.js";
+import * as companyController from "./shipping.company.controller.js";
+import * as quoteController from "./shipping.quote.controller.js";
+import { createCustomerQuoteSchema } from "./shipping.quote.validation.js";
+import { createCompanySchema, updateCompanySchema, createCompanyRateSchema, updateCompanyRateSchema } from "./shipping.company.validation.js";
 import {
   createShippingConfigSchema,
   updateShippingConfigSchema,
@@ -18,6 +22,63 @@ import { authMiddleware } from "../../middlewares/authMiddleware.js";
 import { roleMiddleware } from "../../middlewares/roleMiddleware.js";
 
 const shippingRouter = Router();
+
+
+shippingRouter.post(
+  "/quotes",
+  authMiddleware,
+  validateBody(createCustomerQuoteSchema),
+  quoteController.createCustomerQuote,
+);
+
+/* Carrier administration (Nigeria / NGN initial release). */
+shippingRouter.post(
+  "/companies",
+  authMiddleware,
+  roleMiddleware("ADMIN", "SUPER_ADMIN"),
+  validateBody(createCompanySchema),
+  companyController.createCompany,
+);
+
+shippingRouter.get(
+  "/companies",
+  authMiddleware,
+  roleMiddleware("ADMIN", "SUPER_ADMIN"),
+  companyController.listCompanies,
+);
+
+shippingRouter.patch(
+  "/companies/:id",
+  authMiddleware,
+  roleMiddleware("ADMIN", "SUPER_ADMIN"),
+  validateBody(updateCompanySchema),
+  companyController.updateCompany,
+);
+
+shippingRouter.get(
+  "/companies/:companyId/rates",
+  authMiddleware,
+  roleMiddleware("ADMIN", "SUPER_ADMIN"),
+  companyController.listCompanyRates,
+);
+
+shippingRouter.post(
+  "/companies/:companyId/rates",
+  authMiddleware,
+  roleMiddleware("ADMIN", "SUPER_ADMIN"),
+  validateBody(createCompanyRateSchema),
+  companyController.createCompanyRate,
+);
+
+shippingRouter.patch(
+  "/rates/:rateId",
+  authMiddleware,
+  roleMiddleware("ADMIN", "SUPER_ADMIN"),
+  validateBody(updateCompanyRateSchema),
+  companyController.updateCompanyRate,
+);
+
+
 
 // ============================================================
 // STOREFRONT (PUBLIC)

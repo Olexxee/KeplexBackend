@@ -788,6 +788,7 @@ export const calculateShippingCost = ({
 export const calculateShippingQuote = async ({
   items,
   destination = null,
+  freeShippingSubtotal = null,
 }) => {
   const normalizedItems =
     normalizeItems(items, {
@@ -853,16 +854,12 @@ export const calculateShippingQuote = async ({
 
   const quote =
     calculateShippingCost({
-      items:
-        calculated.items,
-
-      metrics:
-        calculated,
-
+      items: calculated.items,
+      metrics: freeShippingSubtotal == null
+        ? calculated
+        : { ...calculated, subtotal: toNumber(freeShippingSubtotal) },
       config,
-
-      rules:
-        config.rules || [],
+      rules: config.rules || [],
     });
 
   return {

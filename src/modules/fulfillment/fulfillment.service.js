@@ -7,7 +7,7 @@ import * as fulfillmentDb from "./fulfillment.db.js";
 import * as warehouseDb from "../warehouse/warehouse.db.js";
 import * as orderDb from "../order/order.db.js";
 
-import { orderSplitter } from "./order.splitter.js";
+import { orderSplitter, groupItemsByShippingType } from "./order.splitter.js";
 
 // ============================================================
 // FULFILLMENT STATE MACHINE
@@ -57,7 +57,10 @@ export const getFulfillmentsByOrder = async (orderId) => {
 // PREPARE FULFILLMENT PLAN
 // ============================================================
 
-export const prepareFulfillmentPlan = async (fulfillmentGroups = {}) => {
+export const prepareFulfillmentPlan = async (
+  fulfillmentGroups = {},
+  shippingOptions = [],
+) => {
   const plan = [];
 
   for (const [type, items] of Object.entries(fulfillmentGroups)) {
@@ -77,22 +80,42 @@ export const prepareFulfillmentPlan = async (fulfillmentGroups = {}) => {
       }
     }
 
-    plan.push({
-      type,
+    const shippingGroups = groupItemsByShippingType(items);
 
-      warehouseId: warehouse?.id || null,
+    for (const { shippingType, items: shippingItems } of shippingGroups) {
+      const carrierSelection = ["AIR", "SEA"].includes(shippingType)
+        ? shippingOptions.find((option) => option.method === shippingType)
+        : null;
 
-      items: items.map((item) => ({
-        variantId: item.variantId,
+      // Legacy orders created before carrier quotes may not have an OrderShipping
+      // snapshot. New AIR/SEA orders are guarded at checkout, so keep old orders fulfillable.
 
-        quantity: Number(item.quantity),
-
-        unitPrice: item.unitPriceSnapshot ?? item.unitPrice ?? 0,
-      })),
-    });
+      plan.push({
+        type,
+        shippingType,
+        warehouseId: warehouse?.id || null,
+        orderShippingId: carrierSelection?.id || null,
+        carrier: carrierSelection?.carrierNameSnapshot || null,
+        items: shippingItems.map((item) => ({
+          variantId: item.variantId,
+          quantity: Number(item.quantity),
+          unitPrice: item.unitPriceSnapshot ?? item.unitPrice ?? 0,
+        })),
+      });
+    }
   }
 
   return plan;
+};
+
+export const prepareOrderFulfillmentPlan = async (order) => {
+  const fulfillmentGroups = orderSplitter.splitOrderByFulfillment(
+    order.items || [],
+  );
+  return prepareFulfillmentPlan(
+    fulfillmentGroups,
+    order.shippingOptions || [],
+  );
 };
 
 // ============================================================
@@ -127,13 +150,7 @@ export const generateFulfillmentsForOrder = async (
     );
   }
 
-  const groups =
-    orderSplitter.splitOrderByFulfillment(
-      order.items,
-    );
-
-  const fulfillmentPlan =
-    await prepareFulfillmentPlan(groups);
+  const fulfillmentPlan = await prepareOrderFulfillmentPlan(order);
 
   return prisma.$transaction(
     async (tx) => {
@@ -177,7 +194,8 @@ export const createFulfillmentsForOrder = async ({
         type: group.type,
 
         warehouseId: group.warehouseId || null,
-
+        orderShippingId: group.orderShippingId || null,
+        carrier: group.carrier || null,
         status: "PENDING",
 
         items: {

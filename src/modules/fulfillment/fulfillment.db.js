@@ -36,6 +36,16 @@ const fulfillmentInclude = {
 
   warehouse: true,
 
+  orderShipping: {
+    select: {
+      id: true,
+      method: true,
+      carrierNameSnapshot: true,
+      shippingCost: true,
+      currency: true,
+    },
+  },
+
   order: {
     select: {
       id: true,

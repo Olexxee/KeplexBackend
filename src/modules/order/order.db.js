@@ -55,6 +55,16 @@ const orderInclude = {
     },
   },
 
+  shippingOptions: {
+    include: {
+      company: true,
+      rate: true,
+    },
+    orderBy: {
+      method: "asc",
+    },
+  },
+
   user: {
     select: {
       id: true,

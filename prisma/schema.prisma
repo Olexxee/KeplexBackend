@@ -33,6 +33,7 @@ model User {
   reviews                 Review[]
   reviewResponses         ReviewResponse[]
   installmentPlans        InstallmentPlan[]
+  shippingQuotes          ShippingQuote[]
   sourcingRequests        SourcingRequest[]
 }
 
@@ -435,6 +436,7 @@ model Order {
   fulfillments    Fulfillment[]
   reviews         Review[]
   installmentPlan InstallmentPlan?
+  shippingOptions OrderShipping[]
 
   @@index([userId])
   @@index([status])
@@ -516,14 +518,17 @@ model Fulfillment {
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
 
-  order     Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  warehouse Warehouse?        @relation(fields: [warehouseId], references: [id])
-  items     FulfillmentItem[]
+  orderShippingId   String?
+  order             Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  warehouse         Warehouse?        @relation(fields: [warehouseId], references: [id])
+  orderShipping     OrderShipping?    @relation(fields: [orderShippingId], references: [id], onDelete: SetNull)
+  items             FulfillmentItem[]
 
   @@index([orderId])
   @@index([warehouseId])
   @@index([status])
   @@index([type])
+  @@index([orderShippingId])
 }
 
 model FulfillmentItem {
@@ -609,6 +614,128 @@ model ShippingRule {
   @@index([isActive])
   @@index([type])
   @@index([priority])
+}
+
+
+// Carrier pricing is separate from the legacy local-shipping configuration.
+model ShippingCompany {
+  id          String   @id @default(cuid())
+  name        String
+  code        String   @unique
+  contactName String?
+  email       String?
+  phone       String?
+  website     String?
+  notes       String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  rates          ShippingRate[]
+  quoteOptions   ShippingQuoteOption[]
+  orderShippings OrderShipping[]
+
+  @@index([isActive])
+  @@index([name])
+}
+
+model ShippingRate {
+  id             String        @id @default(cuid())
+  companyId      String
+  method         ShippingMethod
+  ratePerKg      Decimal?      @db.Decimal(12, 2)
+  ratePerCBM     Decimal?      @db.Decimal(12, 2)
+  baseCharge     Decimal       @default(0) @db.Decimal(12, 2)
+  handlingFee    Decimal       @default(0) @db.Decimal(12, 2)
+  minCharge      Decimal       @default(0) @db.Decimal(12, 2)
+  currency       String        @default("NGN")
+  effectiveFrom  DateTime      @default(now())
+  effectiveUntil DateTime?
+  isActive       Boolean       @default(true)
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+
+  company        ShippingCompany       @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  quoteOptions   ShippingQuoteOption[]
+  orderShippings OrderShipping[]
+
+  @@index([companyId, method, isActive])
+  @@index([effectiveFrom, effectiveUntil])
+}
+
+model ShippingQuote {
+  id                String              @id @default(cuid())
+  userId            String
+  cartId            String
+  addressId         String
+  cartFingerprint   String
+  destination       Json
+  currency          String              @default("NGN")
+  subtotal          Decimal             @db.Decimal(12, 2)
+  localShippingCost Decimal             @default(0) @db.Decimal(12, 2)
+  totalShippingCost Decimal             @default(0) @db.Decimal(12, 2)
+  status            ShippingQuoteStatus @default(ACTIVE)
+  expiresAt         DateTime
+  createdAt         DateTime            @default(now())
+  updatedAt         DateTime            @updatedAt
+
+  user    User                 @relation(fields: [userId], references: [id], onDelete: Cascade)
+  options ShippingQuoteOption[]
+
+  @@index([userId, status, expiresAt])
+  @@index([cartId])
+  @@index([expiresAt])
+}
+
+model ShippingQuoteOption {
+  id              String         @id @default(cuid())
+  quoteId         String
+  companyId       String
+  rateId          String
+  method          ShippingMethod
+  shippingCost    Decimal        @db.Decimal(12, 2)
+  baseCharge      Decimal        @default(0) @db.Decimal(12, 2)
+  handlingFee     Decimal        @default(0) @db.Decimal(12, 2)
+  minimumApplied  Boolean        @default(false)
+  currency        String         @default("NGN")
+  metricsSnapshot Json
+  rateSnapshot    Json
+  createdAt       DateTime       @default(now())
+
+  quote        ShippingQuote   @relation(fields: [quoteId], references: [id], onDelete: Cascade)
+  company      ShippingCompany @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  rate         ShippingRate    @relation(fields: [rateId], references: [id], onDelete: Restrict)
+  orderShipping OrderShipping?
+
+  @@unique([quoteId, method, companyId])
+  @@index([companyId, method])
+  @@index([rateId])
+}
+
+model OrderShipping {
+  id                  String         @id @default(cuid())
+  orderId             String
+  companyId           String
+  rateId              String
+  quoteOptionId       String?        @unique
+  method              ShippingMethod
+  carrierNameSnapshot String
+  shippingCost        Decimal        @db.Decimal(12, 2)
+  currency            String         @default("NGN")
+  rateSnapshot        Json
+  metricsSnapshot     Json
+  createdAt           DateTime       @default(now())
+
+  order       Order                 @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  company     ShippingCompany       @relation(fields: [companyId], references: [id], onDelete: Restrict)
+  rate        ShippingRate          @relation(fields: [rateId], references: [id], onDelete: Restrict)
+  quoteOption ShippingQuoteOption? @relation(fields: [quoteOptionId], references: [id], onDelete: SetNull)
+  fulfillments Fulfillment[]
+
+  @@index([orderId])
+  @@index([companyId])
+  @@index([rateId])
+  @@index([method])
 }
 
 // ==========================================
@@ -982,6 +1109,13 @@ enum PaymentStatus {
   FAILED
   ABANDONED
   REVERSED
+}
+
+enum ShippingQuoteStatus {
+  ACTIVE
+  CONSUMED
+  EXPIRED
+  INVALIDATED
 }
 
 enum WarehouseType {

@@ -1,9 +1,24 @@
 import Joi from "joi";
 
 export const checkoutSchema = Joi.object({
+  addressId: Joi.string().trim().optional(),
   deliveryAddress: Joi.string().trim().allow(null, "").optional(),
+  shippingQuoteId: Joi.string().trim().optional(),
+  shippingSelections: Joi.object({
+    AIR: Joi.string().trim().optional(),
+    SEA: Joi.string().trim().optional(),
+  }).optional(),
+  paymentProvider: Joi.string().valid("PAYSTACK").optional(),
   notes: Joi.string().trim().allow(null, "").optional(),
   fulfillmentGroups: Joi.object().optional(),
+}).custom((value, helpers) => {
+  if (value.shippingQuoteId && !value.addressId && !value.deliveryAddress) {
+    return helpers.error("any.invalid", { message: "A delivery address is required with a shipping quote" });
+  }
+  if (!value.shippingQuoteId && value.shippingSelections) {
+    return helpers.error("any.invalid", { message: "Shipping selections require a shippingQuoteId" });
+  }
+  return value;
 });
 
 export const updateOrderStatusSchema = Joi.object({
