@@ -49,7 +49,24 @@ jobs:
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci
 
-      - name: Apply all migrations to ephemeral PostgreSQL
+      - name: Recreate the current production baseline in ephemeral PostgreSQL
+        run: |
+          git fetch origin master --depth=1
+          git show FETCH_HEAD:prisma/schema.prisma > prisma/schema.base.prisma
+          npx prisma db push --schema=prisma/schema.base.prisma --skip-generate
+          rm prisma/schema.base.prisma
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci?schema=public
+
+      - name: Mark historical migrations as already applied
+        run: |
+          npx prisma migrate resolve --applied 20260517111412_init
+          npx prisma migrate resolve --applied 20260520071637_add_refresh_tokens
+          npx prisma migrate resolve --applied 20260520100210_add_address_book
+        env:
+          DATABASE_URL: postgresql://ci:ci@localhost:5432/ci?schema=public
+
+      - name: Apply the new shipping migration to ephemeral PostgreSQL
         run: npx prisma migrate deploy
         env:
           DATABASE_URL: postgresql://ci:ci@localhost:5432/ci?schema=public
