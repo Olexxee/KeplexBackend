@@ -6,6 +6,8 @@ import * as cartDb from "../cart/cart.db.js";
 import * as addressDb from "../address/address.db.js";
 import * as paymentService from "../payment/payment.service.js";
 import { orderSplitter } from "../fulfillment/order.splitter.js";
+import * as shippingQuoteService from "../shipping/shipping.quote.service.js";
+import * as shippingQuoteDb from "../shipping/shipping.quote.db.js";
 
 // ============================================================
 // CART VALIDATION
@@ -138,11 +140,7 @@ const buildShippingItems = (cart) => {
           : null,
 
       actualWeight:
-        variant?.actualWeight != null
-          ? Number(
-              variant.actualWeight,
-            )
-          : 0,
+        Number(variant?.actualWeight ?? variant?.weight ?? 0),
 
       shippingType:
         variant?.shippingType ||
@@ -287,7 +285,7 @@ const prepareCheckout = async ({
   const address =
     await resolveDeliveryAddress({
       userId,
-      addressId: payload.addressId,
+      addressId: payload.addressId || payload.deliveryAddress,
     });
 
   console.log(
@@ -318,18 +316,23 @@ const prepareCheckout = async ({
     "[CHECKOUT] Calculating shipping...",
   );
 
-  const shippingQuote =
-    await shippingService.calculateShippingQuote(
-      {
+  const shippingQuote = payload.shippingQuoteId
+    ? await shippingQuoteService.validateQuoteForCheckout({
+        userId,
+        quoteId: payload.shippingQuoteId,
+        selections: payload.shippingSelections || {},
+        cart,
+        address,
         items: shippingItems,
-
+      })
+    : await shippingService.calculateShippingQuote({
+        items: shippingItems,
         destination: {
           city: address.city,
           state: address.state,
           country: address.country,
         },
-      },
-    );
+      });
 
   console.log(
     `[CHECKOUT] Shipping calculated in ${
@@ -435,6 +438,8 @@ const prepareCheckout = async ({
     cart,
     address,
     shippingQuote,
+    selectedShippingOptions: shippingQuote.selectedOptions || [],
+    shippingQuoteId: shippingQuote.quoteId || null,
     fulfillmentGroups,
     subtotal,
     shippingCost,
@@ -467,6 +472,8 @@ const executeCheckoutTransaction = async ({
     shippingCost,
     taxAmount,
     shippingQuote,
+    selectedShippingOptions = [],
+    shippingQuoteId,
   } = checkoutPlan;
 
   console.log("");
@@ -613,6 +620,34 @@ const executeCheckoutTransaction = async ({
           },
           tx,
         );
+
+      if (selectedShippingOptions.length > 0) {
+        await tx.orderShipping.createMany({
+          data: selectedShippingOptions.map((option) => ({
+            orderId: order.id,
+            companyId: option.companyId,
+            rateId: option.rateId,
+            quoteOptionId: option.id,
+            method: option.method,
+            carrierNameSnapshot: option.company.name,
+            shippingCost: Number(option.shippingCost),
+            currency: option.currency,
+            rateSnapshot: option.rateSnapshot,
+            metricsSnapshot: option.metricsSnapshot,
+          })),
+        });
+      }
+
+      if (shippingQuoteId) {
+        const consumed = await shippingQuoteDb.consumeQuote(
+          shippingQuoteId,
+          shippingCost,
+          tx,
+        );
+        if (consumed.count !== 1) {
+          throw new BadRequestError("Shipping quote was already used or has expired; request a new quote");
+        }
+      }
 
       console.log(
         "[CHECKOUT TX] ORDER CREATED:",
