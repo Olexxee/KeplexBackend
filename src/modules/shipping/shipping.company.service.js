@@ -8,14 +8,14 @@ const normalizeCode = (value) => value.trim().toUpperCase();
 
 const validateRate = (data) => {
   if (data.method === "AIR") {
-    if (data.ratePerKg == null || Number(data.ratePerKg) <= 0) {
+    if (data.ratePerKg == null || !Number.isFinite(Number(data.ratePerKg)) || Number(data.ratePerKg) <= 0) {
       throw new BadRequestError("AIR rates require a positive ratePerKg");
     }
     if (data.ratePerCBM != null) {
       throw new BadRequestError("AIR rates must not define ratePerCBM");
     }
   } else if (data.method === "SEA") {
-    if (data.ratePerCBM == null || Number(data.ratePerCBM) <= 0) {
+    if (data.ratePerCBM == null || !Number.isFinite(Number(data.ratePerCBM)) || Number(data.ratePerCBM) <= 0) {
       throw new BadRequestError("SEA rates require a positive ratePerCBM");
     }
     if (data.ratePerKg != null) {
