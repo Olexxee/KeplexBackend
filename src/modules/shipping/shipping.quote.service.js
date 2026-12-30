@@ -27,9 +27,17 @@ const buildItems = (cart) =>
       throw new BadRequestError(`Shipping weight is missing or invalid for SKU ${variant.sku}`);
     }
     if (["AIR", "SEA"].includes(shippingType)) {
-      const dimensions = [variant.length, variant.width, variant.height].map(Number);
-      if (dimensions.some((dimension) => !Number.isFinite(dimension) || dimension <= 0)) {
-        throw new BadRequestError(`Valid length, width and height in centimetres are required for ${shippingType} shipping (SKU ${variant.sku})`);
+      try {
+        ShippingCalculator.validateDimensions({
+          length: variant.length,
+          width: variant.width,
+          height: variant.height,
+          unit: "cm",
+        });
+      } catch (error) {
+        throw new BadRequestError(
+          `Valid dimensions in centimetres are required for ${shippingType} shipping (SKU ${variant.sku}): ${error.message}`,
+        );
       }
     }
 
