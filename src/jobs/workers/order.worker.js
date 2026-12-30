@@ -4,7 +4,6 @@ import { prisma } from "../../config/prisma.js";
 import * as orderDb from "../../modules/order/order.db.js";
 import * as fulfillmentService from "../../modules/fulfillment/fulfillment.service.js";
 import * as auditService from "../../modules/audit/audit.service.js";
-import { orderSplitter } from "../../modules/fulfillment/order.splitter.js";
 import { ORDER_QUEUE_NAME } from "../queues/order.queue.js";
 
 // ============================================================
@@ -113,10 +112,8 @@ const processOrderPaymentConfirmed = async (job) => {
   // persisted order data.
   // ----------------------------------------------------------
 
-  const fulfillmentGroups =
-    orderSplitter.splitOrderByFulfillment(
-      order.items,
-    );
+  const fulfillmentPlan =
+    await fulfillmentService.prepareOrderFulfillmentPlan(order);
 
   if (
     Object.keys(fulfillmentGroups).length === 0
@@ -140,11 +137,7 @@ const processOrderPaymentConfirmed = async (job) => {
   // DIGITAL returns warehouseId = null.
   // ----------------------------------------------------------
 
-  const fulfillmentPlan =
-    await fulfillmentService.prepareFulfillmentPlan(
-      fulfillmentGroups,
-      order.shippingOptions || [],
-    );
+
 
   console.log(
     `📦 Fulfillment plan prepared for order ${order.orderNumber}`,
