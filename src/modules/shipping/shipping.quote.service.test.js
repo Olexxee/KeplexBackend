@@ -1,6 +1,9 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculateCarrierPrice } from "./shipping.quote.service.js";
+import {
+  calculateCarrierPrice,
+  requiresCarrierSelection,
+} from "./shipping.quote.service.js";
 
 test("AIR carrier pricing uses chargeable kilograms plus fees", () => {
   const result = calculateCarrierPrice(
@@ -53,4 +56,22 @@ test("carrier pricing applies the per-shipment minimum", () => {
 
   assert.equal(result.shippingCost, 5000);
   assert.equal(result.minimumApplied, true);
+});
+
+test("AIR and SEA shipments require carrier selection", () => {
+  assert.equal(requiresCarrierSelection([{ shippingType: "AIR" }]), true);
+  assert.equal(requiresCarrierSelection([{ shippingType: "SEA" }]), true);
+  assert.equal(requiresCarrierSelection([{ shippingType: "LOCAL" }]), false);
+  assert.equal(requiresCarrierSelection([{ shippingType: "DIGITAL" }]), false);
+});
+
+test("mixed AIR/SEA/LOCAL shipments require carrier selection", () => {
+  assert.equal(
+    requiresCarrierSelection([
+      { shippingType: "AIR" },
+      { shippingType: "SEA" },
+      { shippingType: "LOCAL" },
+    ]),
+    true,
+  );
 });
