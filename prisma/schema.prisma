@@ -518,14 +518,17 @@ model Fulfillment {
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
 
-  order     Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
-  warehouse Warehouse?        @relation(fields: [warehouseId], references: [id])
-  items     FulfillmentItem[]
+  orderShippingId   String?
+  order             Order             @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  warehouse         Warehouse?        @relation(fields: [warehouseId], references: [id])
+  orderShipping     OrderShipping?    @relation(fields: [orderShippingId], references: [id], onDelete: SetNull)
+  items             FulfillmentItem[]
 
   @@index([orderId])
   @@index([warehouseId])
   @@index([status])
   @@index([type])
+  @@index([orderShippingId])
 }
 
 model FulfillmentItem {
@@ -727,6 +730,7 @@ model OrderShipping {
   company     ShippingCompany       @relation(fields: [companyId], references: [id], onDelete: Restrict)
   rate        ShippingRate          @relation(fields: [rateId], references: [id], onDelete: Restrict)
   quoteOption ShippingQuoteOption? @relation(fields: [quoteOptionId], references: [id], onDelete: SetNull)
+  fulfillments Fulfillment[]
 
   @@index([orderId])
   @@index([companyId])
