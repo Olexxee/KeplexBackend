@@ -33,7 +33,7 @@ export const createCompanyRateSchema = Joi.object({
   minCharge: optionalMoney,
   currency: Joi.string().valid("NGN").default("NGN"),
   effectiveFrom: Joi.date().iso().optional(),
-  effectiveUntil: Joi.date().iso().greater(Joi.ref("effectiveFrom")).allow(null).optional(),
+  effectiveUntil: Joi.date().iso().allow(null).optional(),
   isActive: Joi.boolean().default(true),
 }).custom((value, helpers) => {
   if (value.method === "AIR" && (value.ratePerKg == null || value.ratePerCBM != null)) {
