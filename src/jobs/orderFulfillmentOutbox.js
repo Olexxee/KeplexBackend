@@ -4,7 +4,6 @@ import * as auditService from "../modules/audit/audit.service.js";
 
 const MAX_ATTEMPTS = 8;
 const POLL_INTERVAL_MS = 1000;
-const STALE_LOCK_MS = 5 * 60 * 1000;
 
 export const getOrderFulfillmentRetryDelayMs = (attempt) =>
   Math.min(5 * 60 * 1000, 5000 * 2 ** Math.max(0, attempt - 1));
