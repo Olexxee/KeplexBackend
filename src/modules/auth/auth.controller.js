@@ -15,16 +15,13 @@ export const register = asyncWrapper(async (req, res) => {
   const result = await authService.register(req.body);
 
   setAccessTokenCookie(res, result.accessToken);
-
   setRefreshTokenCookie(res, result.refreshToken);
 
   return successResponse({
     res,
     statusCode: 201,
     message: "Account created successfully",
-    data: {
-      user: result.user,
-    },
+    data: { user: result.user },
   });
 });
 
@@ -32,32 +29,25 @@ export const login = asyncWrapper(async (req, res) => {
   const result = await authService.login(req.body);
 
   setAccessTokenCookie(res, result.accessToken);
-
   setRefreshTokenCookie(res, result.refreshToken);
 
   return successResponse({
     res,
     message: "Login successful",
-    data: {
-      user: result.user,
-    },
+    data: { user: result.user },
   });
 });
 
 export const refreshSession = asyncWrapper(async (req, res) => {
   const refreshToken = req.cookies?.refreshToken;
-
   const result = await authService.refreshSession(refreshToken);
 
-  // issue fresh access token cookie
   setAccessTokenCookie(res, result.accessToken);
 
   return successResponse({
     res,
     message: "Session refreshed",
-    data: {
-      user: result.user,
-    },
+    data: { user: result.user },
   });
 });
 
@@ -67,7 +57,6 @@ export const logout = asyncWrapper(async (req, res) => {
   await authService.logout(refreshToken);
 
   clearAccessTokenCookie(res);
-
   clearRefreshTokenCookie(res);
 
   return successResponse({
@@ -82,9 +71,13 @@ export const changePassword = asyncWrapper(async (req, res) => {
     ...req.body,
   });
 
+  // All refresh sessions are revoked by the service. Clear this browser too.
+  clearAccessTokenCookie(res);
+  clearRefreshTokenCookie(res);
+
   return successResponse({
     res,
-    message: "Password changed successfully",
+    message: "Password changed successfully. Please sign in again.",
   });
 });
 
