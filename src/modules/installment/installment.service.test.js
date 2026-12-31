@@ -29,8 +29,16 @@ test("FlexPay rejects non-local fulfillment even when shipping method is LOCAL",
 
 test("FlexPay fails closed when item classification is missing or empty", () => {
   assert.throws(() => assertFlexPayLocalOnly([]), /At least one item is required/);
-  assert.throws(
-    () => assertFlexPayLocalOnly([{ shippingType: null, fulfillmentType: "IMPORT" }]),
-    /FlexPay is temporarily available for LOCAL shipping and fulfillment items only/,
-  );
+
+  for (const item of [
+    { shippingType: null, fulfillmentType: "LOCAL" },
+    { shippingType: "LOCAL", fulfillmentType: null },
+    { shippingType: null, fulfillmentType: null },
+    {},
+  ]) {
+    assert.throws(
+      () => assertFlexPayLocalOnly([item]),
+      /FlexPay is temporarily available for LOCAL shipping and fulfillment items only/,
+    );
+  }
 });
