@@ -20,3 +20,31 @@ CREATE UNIQUE INDEX "OrderFulfillmentJob_orderId_key"
 
 CREATE INDEX "OrderFulfillmentJob_status_availableAt_idx"
   ON "OrderFulfillmentJob"("status", "availableAt");
+
+-- Recover paid orders whose previous Redis queue submission was lost.
+INSERT INTO "OrderFulfillmentJob" (
+  "id", "orderId", "status", "attempts", "availableAt", "createdAt", "updatedAt"
+)
+SELECT
+  'legacy_' || md5(o."id"),
+  o."id",
+  'PENDING',
+  0,
+  CURRENT_TIMESTAMP,
+  CURRENT_TIMESTAMP,
+  CURRENT_TIMESTAMP
+FROM "Order" AS o
+WHERE o."status" IN ('CONFIRMED', 'PROCESSING')
+  AND EXISTS (
+    SELECT 1 FROM "Payment" AS p
+    WHERE p."orderId" = o."id"
+      AND p."paymentType" = 'ORDER_PAYMENT'
+      AND p."status" = 'SUCCESS'
+  )
+  AND EXISTS (
+    SELECT 1 FROM "OrderItem" AS i WHERE i."orderId" = o."id"
+  )
+  AND NOT EXISTS (
+    SELECT 1 FROM "Fulfillment" AS f WHERE f."orderId" = o."id"
+  )
+ON CONFLICT ("orderId") DO NOTHING;
