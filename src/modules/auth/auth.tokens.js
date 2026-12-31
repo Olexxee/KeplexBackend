@@ -9,7 +9,8 @@ export const generateAccessToken = (user) => {
   return jwt.sign(
     {
       userId: user.id,
-      role: user.role,\n      passwordChangedAt: user.passwordChangedAt?.getTime() ?? null,
+      role: user.role,
+      passwordChangedAt: user.passwordChangedAt?.getTime() ?? null,
     },
     env.jwtSecret,
     {
