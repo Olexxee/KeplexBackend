@@ -34,8 +34,6 @@ export const env = {
     secretKey: process.env.PAYSTACK_SECRET_KEY,
     callbackUrl: process.env.PAYSTACK_CALLBACK_URL,
   },
-  redisUrl: process.env.REDIS_URL || "redis://localhost:6379",
-
   email: {
     resendApiKey: process.env.RESEND_API_KEY,
     from: process.env.EMAIL_FROM || "Keplex <no-reply@keplex.com>",
@@ -44,11 +42,5 @@ export const env = {
     cloudName: process.env.CLOUDINARY_CLOUD_NAME,
     apiKey: process.env.CLOUDINARY_API_KEY,
     apiSecret: process.env.CLOUDINARY_API_SECRET,
-  },
-  redis: {
-    host: process.env.REDIS_HOST,
-    port: process.env.REDIS_PORT,
-    username: process.env.REDIS_USERNAME,
-    password: process.env.REDIS_PASSWORD,
   },
 };

@@ -3,7 +3,7 @@ import * as paymentDb from "./payment.db.js";
 import * as installmentService from "../installment/installment.service.js";
 import { BadRequestError, NotFoundError } from "../../classes/errorClasses.js";
 import { prisma } from "../../config/prisma.js";
-import { orderQueue } from "../../jobs/queues/order.queue.js";
+import { enqueueOrderFulfillmentJob } from "../../jobs/orderFulfillmentOutbox.js";
 
 
 const PAYMENT_PROVIDER = "PAYSTACK";
@@ -216,12 +216,6 @@ const verifyPaystackPayment = async (reference) => {
     return reconcileSuccessfulOrderPayment(updatedPayment, tx);
   });
 
-  if (result.orderConfirmed) {
-    await queueOrderPaymentConfirmed({
-      payment: result.payment,
-    });
-  }
-
   return result.payment;
 };
 
@@ -263,6 +257,9 @@ const reconcileSuccessfulOrderPayment = async (payment, tx) => {
       },
     });
 
+    // Persist the fulfillment job in the same transaction as payment confirmation.
+    await enqueueOrderFulfillmentJob(tx, order.id);
+
     return {
       payment: {
         ...payment,
@@ -283,6 +280,12 @@ const reconcileSuccessfulOrderPayment = async (payment, tx) => {
     order.status === "DELIVERED" ||
     order.status === "COMPLETED"
   ) {
+    // A previous webhook may have confirmed payment but failed before
+    // fulfillment was created. The unique outbox row makes this idempotent.
+    if (["CONFIRMED", "PROCESSING"].includes(order.status)) {
+      await enqueueOrderFulfillmentJob(tx, order.id);
+    }
+
     return {
       payment: {
         ...payment,
@@ -377,50 +380,5 @@ export const handleWebhook = async (event) => {
     return reconcileSuccessfulOrderPayment(updatedPayment, tx);
   });
 
-  if (result.orderConfirmed) {
-    await queueOrderPaymentConfirmed({
-      payment: result.payment,
-    });
-  }
-
   return result.payment;
-};
-
-const queueOrderPaymentConfirmed = async ({ payment }) => {
-  if (!payment?.orderId) {
-    return;
-  }
-
-  const jobId = `order-payment-confirmed-${payment.orderId}`;
-
-  try {
-    const job = await orderQueue.add(
-      "ORDER_PAYMENT_CONFIRMED",
-      {
-        orderId: payment.orderId,
-        paymentId: payment.id,
-        reference: payment.reference,
-        userId: payment.order?.userId ?? null,
-      },
-      {
-        jobId,
-      },
-    );
-
-    console.log("[PAYMENT] Order payment confirmation queued:", {
-      jobId: job.id,
-      orderId: payment.orderId,
-      reference: payment.reference,
-    });
-
-    return job;
-  } catch (error) {
-    console.error("[PAYMENT] Failed to queue order payment confirmation:", {
-      orderId: payment.orderId,
-      reference: payment.reference,
-      error,
-    });
-
-    return null;
-  }
 };

@@ -1,4 +1,6 @@
-import "./order.worker.js";
+import { startOrderFulfillmentWorker } from "../orderFulfillmentOutbox.js";
 
-console.log("🚀 Keplex background workers started");
-
+startOrderFulfillmentWorker().catch((error) => {
+  console.error("[ORDER OUTBOX] Worker startup failed:", error);
+  process.exit(1);
+});
