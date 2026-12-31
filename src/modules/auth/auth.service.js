@@ -17,7 +17,7 @@ import {
 import { REFRESH_TOKEN_EXPIRES_IN_MS } from "./auth.constants.js";
 
 const sanitizeUser = (user) => {
-  const { password, ...safeUser } = user;
+  const { password, passwordChangedAt, ...safeUser } = user;
   return safeUser;
 };
 
@@ -83,7 +83,6 @@ export const changePassword = async ({
   currentPassword,
   newPassword,
 }) => {
-  // re-fetch full user record to get hashed password
   const fullUser = await authDb.findUserByEmailWithPassword(user.email);
 
   if (!fullUser) {
@@ -96,12 +95,21 @@ export const changePassword = async ({
     throw new BadRequestError("Current password is incorrect");
   }
 
-  const hashed = await bcrypt.hash(newPassword, 10);
+  const reusesCurrentPassword = await bcrypt.compare(
+    newPassword,
+    fullUser.password,
+  );
 
-  await authDb.updateUser(user.id, { password: hashed });
+  if (reusesCurrentPassword) {
+    throw new BadRequestError(
+      "Your new password must be different from your current password",
+    );
+  }
 
-  // revoke all refresh tokens to force re-login on other devices
-  await authDb.revokeAllUserRefreshTokens(user.id);
+  const hashed = await bcrypt.hash(newPassword, 12);
+
+  // Password update and session revocation must succeed or fail together.
+  await authDb.updatePasswordAndRevokeSessions(user.id, hashed);
 
   return true;
 };
@@ -119,8 +127,16 @@ export const refreshSession = async (refreshToken) => {
     throw new UnauthorizedError("Invalid refresh token");
   }
 
+  if (tokenRecord.revokedAt) {
+    throw new UnauthorizedError("Refresh token revoked");
+  }
+
   if (tokenRecord.expiresAt < new Date()) {
     throw new UnauthorizedError("Refresh token expired");
+  }
+
+  if (tokenRecord.user.status !== "ACTIVE") {
+    throw new UnauthorizedError("Account is not active");
   }
 
   const accessToken = generateAccessToken(tokenRecord.user);
@@ -135,8 +151,6 @@ export const updateMe = async (userId, payload) => {
   return authDb.updateUser(userId, payload);
 };
 
-
-
 export const logout = async (refreshToken) => {
   if (!refreshToken) return;
 
@@ -144,7 +158,7 @@ export const logout = async (refreshToken) => {
 
   const tokenRecord = await authDb.findRefreshToken(hashedToken);
 
-  if (!tokenRecord) return;
+  if (!tokenRecord || tokenRecord.revokedAt) return;
 
   await authDb.revokeRefreshToken(tokenRecord.id);
 };
