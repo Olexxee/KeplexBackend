@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { assertFlexPayLocalOnly } from "./installment.service.js";
+import { assertFlexPayLocalOnly } from "./installment.eligibility.js";
 
 test("FlexPay accepts items that are explicitly LOCAL for shipping and fulfillment", () => {
   assert.doesNotThrow(() => assertFlexPayLocalOnly([
