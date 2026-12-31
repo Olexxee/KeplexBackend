@@ -17,7 +17,7 @@ import {
 import { REFRESH_TOKEN_EXPIRES_IN_MS } from "./auth.constants.js";
 
 const sanitizeUser = (user) => {
-  const { password, ...safeUser } = user;
+  const { password, passwordChangedAt, ...safeUser } = user;
   return safeUser;
 };
 
