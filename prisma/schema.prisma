@@ -438,11 +438,29 @@ model Order {
   reviews         Review[]
   installmentPlan InstallmentPlan?
   shippingOptions OrderShipping[]
+  fulfillmentJob  OrderFulfillmentJob?
 
   @@index([userId])
   @@index([status])
   @@index([orderNumber])
   @@index([createdAt])
+}
+
+model OrderFulfillmentJob {
+  id          String   @id @default(cuid())
+  orderId     String   @unique
+  status      String   @default("PENDING")
+  attempts    Int      @default(0)
+  availableAt DateTime @default(now())
+  lockedAt    DateTime?
+  completedAt DateTime?
+  lastError   String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  order Order @relation(fields: [orderId], references: [id], onDelete: Cascade)
+
+  @@index([status, availableAt])
 }
 
 model OrderItem {
