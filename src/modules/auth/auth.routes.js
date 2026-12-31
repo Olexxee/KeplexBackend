@@ -5,9 +5,8 @@ import * as authController from "./auth.controller.js";
 import {
   registerSchema,
   loginSchema,
+  changePasswordSchema,
 } from "./auth.validation.js";
-
-
 
 const authRouter = Router();
 
@@ -52,6 +51,7 @@ authRouter.patch(
 authRouter.post(
   "/change-password",
   authMiddleware,
+  validateBody(changePasswordSchema),
   authController.changePassword,
 );
 
