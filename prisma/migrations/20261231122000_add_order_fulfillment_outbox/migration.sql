@@ -48,3 +48,7 @@ WHERE o."status" IN ('CONFIRMED', 'PROCESSING')
     SELECT 1 FROM "Fulfillment" AS f WHERE f."orderId" = o."id"
   )
 ON CONFLICT ("orderId") DO NOTHING;
+
+
+-- Keep this internal queue table out of Supabase Data API roles.
+REVOKE ALL ON TABLE "OrderFulfillmentJob" FROM anon, authenticated, service_role;
