@@ -84,6 +84,7 @@ export const findUserById = async (id) => {
       status: true,
       createdAt: true,
       updatedAt: true,
+      passwordChangedAt: true,
     },
   });
 };
