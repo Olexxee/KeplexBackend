@@ -47,7 +47,7 @@ export const updatePasswordAndRevokeSessions = async (userId, password) => {
   return prisma.$transaction([
     prisma.user.update({
       where: { id: userId },
-      data: { password },
+      data: { password, passwordChangedAt: revokedAt },
     }),
     prisma.refreshToken.updateMany({
       where: { userId, revokedAt: null },
