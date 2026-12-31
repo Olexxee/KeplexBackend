@@ -28,6 +28,12 @@ export const authMiddleware = async (req, res, next) => {
       throw new UnauthorizedError("Account is not active");
     }
 
+    const tokenPasswordChangedAt = decoded.passwordChangedAt ?? null;
+    const currentPasswordChangedAt = user.passwordChangedAt?.getTime() ?? null;
+    if (tokenPasswordChangedAt !== currentPasswordChangedAt) {
+      throw new UnauthorizedError("Session expired. Please sign in again.");
+    }
+
     req.user = user;
     next();
   } catch (error) {
