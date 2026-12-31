@@ -177,8 +177,9 @@ const buildProductItems = async ({
       productName: variant.product.name,
       variantLabel:
         [variant.color, variant.size].filter(Boolean).join(" / ") || null,
-      shippingType: variant.shippingType || "LOCAL",
-      fulfillmentType: variant.fulfillmentType || "LOCAL",
+      // Preserve missing classification so assertFlexPayLocalOnly fails closed.
+      shippingType: variant.shippingType,
+      fulfillmentType: variant.fulfillmentType,
       quantity,
       unitPrice,
       totalPrice: money(unitPrice * quantity),
@@ -514,7 +515,7 @@ export const initializePayment = async ({ userId, planId, amount }) => {
               status: "SUCCESS",
             };
           }
-          
+
           // --------------------------------------------------
           // STILL PENDING AT PAYSTACK
           // --------------------------------------------------
