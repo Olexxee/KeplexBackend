@@ -230,8 +230,8 @@ export const assertFlexPayLocalOnly = (items = []) => {
   }
 
   const unsupported = items.find((item) =>
-    String(item.shippingType || "LOCAL").toUpperCase() !== "LOCAL" ||
-    String(item.fulfillmentType || "LOCAL").toUpperCase() !== "LOCAL"
+    String(item.shippingType || "").toUpperCase() !== "LOCAL" ||
+    String(item.fulfillmentType || "").toUpperCase() !== "LOCAL"
   );
 
   if (unsupported) {
