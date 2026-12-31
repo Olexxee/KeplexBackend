@@ -10,7 +10,7 @@
     "start": "node src/server.js",
     "dev": "npm run prisma:generate && nodemon src/server.js",
     "worker": "node src/jobs/workers/index.js",
-    "test": "node --test src/modules/shipping/shipping.quote.service.test.js src/modules/fulfillment/order.splitter.test.js src/modules/fulfillment/fulfillment.service.test.js src/modules/shipping/shipping.quote.integration.test.js"
+    "test": "node --test src/modules/shipping/shipping.quote.service.test.js src/modules/fulfillment/order.splitter.test.js src/modules/fulfillment/fulfillment.service.test.js src/modules/shipping/shipping.quote.integration.test.js src/modules/installment/installment.service.test.js"
   },
   "keywords": [],
   "author": "",

@@ -6,6 +6,7 @@ import * as shippingService from "../shipping/shipping.service.js";
 import { orderSplitter } from "../fulfillment/order.splitter.js";
 import * as orderDb from "../order/order.db.js";
 import * as paystack from "../payment/paymentGateway/paystack.js";
+import { assertFlexPayLocalOnly } from "./installment.eligibility.js";
 
 // ============================================================
 // CONSTANTS
@@ -123,6 +124,8 @@ const buildProductItems = async ({
         productName: variant.product.name,
         variantLabel:
           [variant.color, variant.size].filter(Boolean).join(" / ") || null,
+        shippingType: variant.shippingType,
+        fulfillmentType: variant.fulfillmentType,
         quantity,
         unitPrice,
         totalPrice: money(unitPrice * quantity),
@@ -174,6 +177,9 @@ const buildProductItems = async ({
       productName: variant.product.name,
       variantLabel:
         [variant.color, variant.size].filter(Boolean).join(" / ") || null,
+      // Preserve missing classification so assertFlexPayLocalOnly fails closed.
+      shippingType: variant.shippingType,
+      fulfillmentType: variant.fulfillmentType,
       quantity,
       unitPrice,
       totalPrice: money(unitPrice * quantity),
@@ -232,9 +238,7 @@ export const createPlan = async ({ userId, payload }) => {
     userId,
   });
 
-  if (!items.length) {
-    throw new BadRequestError("At least one item is required");
-  }
+  assertFlexPayLocalOnly(items);
 
   const productSubtotal = money(
     items.reduce((sum, item) => sum + Number(item.totalPrice), 0),
@@ -511,7 +515,7 @@ export const initializePayment = async ({ userId, planId, amount }) => {
               status: "SUCCESS",
             };
           }
-          
+
           // --------------------------------------------------
           // STILL PENDING AT PAYSTACK
           // --------------------------------------------------
