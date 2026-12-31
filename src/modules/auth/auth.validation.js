@@ -18,3 +18,8 @@ export const loginSchema = Joi.object({
 
   password: Joi.string().required(),
 });
+
+export const changePasswordSchema = Joi.object({
+  currentPassword: Joi.string().min(1).max(100).required(),
+  newPassword: Joi.string().min(8).max(100).required(),
+}).with("currentPassword", "newPassword");

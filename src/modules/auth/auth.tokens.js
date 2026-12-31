@@ -10,6 +10,7 @@ export const generateAccessToken = (user) => {
     {
       userId: user.id,
       role: user.role,
+      passwordChangedAt: user.passwordChangedAt?.getTime() ?? null,
     },
     env.jwtSecret,
     {
