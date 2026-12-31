@@ -124,8 +124,8 @@ const buildProductItems = async ({
         productName: variant.product.name,
         variantLabel:
           [variant.color, variant.size].filter(Boolean).join(" / ") || null,
-        shippingType: variant.shippingType || "LOCAL",
-        fulfillmentType: variant.fulfillmentType || "LOCAL",
+        shippingType: variant.shippingType,
+        fulfillmentType: variant.fulfillmentType,
         quantity,
         unitPrice,
         totalPrice: money(unitPrice * quantity),
