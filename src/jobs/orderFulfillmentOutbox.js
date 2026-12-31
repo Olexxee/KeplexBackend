@@ -93,6 +93,7 @@ const processClaimedJob = async (job) => {
       id: true,
       orderNumber: true,
       userId: true,
+      status: true,
       items: { select: { id: true } },
     },
   });
@@ -105,21 +106,26 @@ const processClaimedJob = async (job) => {
     where: { orderId: job.orderId },
     select: { id: true },
   });
+  const orderIsFulfillable = ["CONFIRMED", "PROCESSING"].includes(order.status);
+  const skippedReason = !orderIsFulfillable
+    ? `ORDER_STATUS_${order.status}_NOT_FULFILLABLE`
+    : null;
 
-  if (!existingFulfillment && order.items.length > 0) {
+  if (!skippedReason && !existingFulfillment && order.items.length > 0) {
     await fulfillmentService.generateFulfillmentsForOrder(job.orderId);
   }
 
   await auditService.logAudit({
     userId: order.userId || null,
-    action: "ORDER_PAYMENT_CONFIRMED",
+    action: skippedReason ? "ORDER_FULFILLMENT_SKIPPED" : "ORDER_PAYMENT_CONFIRMED",
     entity: "ORDER",
     entityId: order.id,
     metadata: {
       orderId: order.id,
       orderNumber: order.orderNumber,
       source: "POSTGRES_ORDER_FULFILLMENT_OUTBOX",
-      skipped: Boolean(existingFulfillment),
+      skipped: Boolean(existingFulfillment) || Boolean(skippedReason),
+      reason: skippedReason,
     },
   });
 
