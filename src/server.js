@@ -1,8 +1,10 @@
 import { app } from "./app.js";
 import { env } from "./config/env.js";
 import { prisma } from "./config/prisma.js";
-import { startOrderFulfillmentWorker, stopOrderFulfillmentWorker } from "./jobs/orderFulfillmentOutbox.js";
-// import "./modules/notifications/notificationWorker.js";
+import {
+  startOrderFulfillmentWorker,
+  stopOrderFulfillmentWorker,
+} from "./jobs/orderFulfillmentOutbox.js";
 
 
 const startServer = async () => {
