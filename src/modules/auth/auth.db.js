@@ -41,6 +41,21 @@ export const updateUser = (id, data) => {
   });
 };
 
+export const updatePasswordAndRevokeSessions = async (userId, password) => {
+  const revokedAt = new Date();
+
+  return prisma.$transaction([
+    prisma.user.update({
+      where: { id: userId },
+      data: { password },
+    }),
+    prisma.refreshToken.updateMany({
+      where: { userId, revokedAt: null },
+      data: { revokedAt },
+    }),
+  ]);
+};
+
 export const deleteRefreshToken = async (tokenHash) => {
   return prisma.refreshToken.delete({
     where: { tokenHash },
