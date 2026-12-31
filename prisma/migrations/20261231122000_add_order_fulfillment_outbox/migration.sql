@@ -51,4 +51,17 @@ ON CONFLICT ("orderId") DO NOTHING;
 
 
 -- Keep this internal queue table out of Supabase Data API roles.
-REVOKE ALL ON TABLE "OrderFulfillmentJob" FROM anon, authenticated, service_role;
+DO $
+DECLARE
+  api_role TEXT;
+BEGIN
+  FOREACH api_role IN ARRAY ARRAY['anon', 'authenticated', 'service_role'] LOOP
+    IF EXISTS (SELECT 1 FROM pg_roles WHERE rolname = api_role) THEN
+      EXECUTE format(
+        'REVOKE ALL ON TABLE public."OrderFulfillmentJob" FROM %I',
+        api_role
+      );
+    END IF;
+  END LOOP;
+END
+$;
