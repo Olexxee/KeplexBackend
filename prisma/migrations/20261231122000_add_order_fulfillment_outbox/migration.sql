@@ -51,7 +51,7 @@ ON CONFLICT ("orderId") DO NOTHING;
 
 
 -- Keep this internal queue table out of Supabase Data API roles.
-DO $
+DO $outbox$
 DECLARE
   api_role TEXT;
 BEGIN
@@ -64,4 +64,4 @@ BEGIN
     END IF;
   END LOOP;
 END
-$;
+$outbox$;
